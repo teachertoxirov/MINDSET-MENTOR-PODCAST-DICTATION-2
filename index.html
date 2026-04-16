@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>EDUNEST — Dictation Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    user-select: none;
+  }
+
+  :root {
+    --red: #D93025;
+    --red-dark: #B71C1C;
+    --red-light: #FFEBEE;
+    --dark: #1A1A1A;
+    --gray-700: #555;
+    --gray-400: #999;
+    --gray-200: #E8E8E8;
+    --gray-100: #F5F5F5;
+    --white: #FFFFFF;
+    --shadow: 0 8px 40px rgba(0,0,0,0.08);
+    --shadow-lg: 0 16px 60px rgba(0,0,0,0.12);
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--gray-100);
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  #welcomeScreen {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #FAFAFA, #F0F0F0);
+    z-index: 10000;
+  }
+
+  .welcome-card {
+    background: var(--white);
+    border: 2.5px solid var(--red);
+    border-radius: 20px;
+    padding: 40px 36px;
+    width: 90%;
+    max-width: 420px;
+    text-align: center;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .welcome-logo {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto 8px;
+    object-fit: contain;
+  }
+
+  .welcome-brand {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 700;
+    font-size: 2rem;
+    letter-spacing: 0.25em;
+    color: var(--dark);
+  }
+
+  .welcome-subtitle {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.2em;
+    color: var(--gray-400);
+    margin-bottom: 32px;
+  }
+
+  .form-group {
+    text-align: left;
+    margin-bottom: 20px;
+  }
+
+  .form-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--gray-700);
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  .form-input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid var(--gray-200);
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    background: var(--gray-100);
+    outline: none;
+    user-select: text;
+  }
+
+  .form-input:focus {
+    border-color: var(--red);
+    box-shadow: 0 0 0 3px rgba(217,48,37,0.1);
+  }
+
+  .btn-enter {
+    width: 100%;
+    padding: 14px;
+    background: var(--red);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .btn-enter:hover { background: var(--red-dark); }
+  .error-msg { color: var(--red); font-size: 0.8rem; margin-top: 8px; display: none; }
+
+  #reactivationOverlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    backdrop-filter: blur(6px);
+  }
+  #reactivationOverlay.active { display: flex; }
+  .reactivation-card {
+    background: white;
+    border-radius: 20px;
+    padding: 32px 28px;
+    width: 90%;
+    max-width: 380px;
+    text-align: center;
+  }
+  .violation-badge {
+    background: var(--red-light);
+    color: var(--red);
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 30px;
+    display: inline-block;
+    margin: 12px 0;
+  }
+  .countdown-bar-track {
+    height: 6px;
+    background: var(--gray-200);
+    border-radius: 3px;
+    margin: 12px 0 6px;
+    overflow: hidden;
+  }
+  .countdown-bar-fill {
+    width: 100%;
+    height: 100%;
+    background: var(--red);
+    transition: width 1s linear;
+  }
+
+  #testPlatform {
+    display: none;
+    flex-direction: column;
+    height: 100vh;
+    width: 100%;
+  }
+
+  .top-bar {
+    background: white;
+    border-bottom: 1px solid var(--gray-200);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .top-bar-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .top-logo-sm { width: 32px; height: 32px; }
+  .top-brand { font-family: 'Cormorant Garamond', serif; font-weight: 700; font-size: 1.2rem; }
+  .student-name-display {
+    font-weight: 600;
+    font-size: 0.85rem;
+    background: var(--gray-100);
+    padding: 4px 10px;
+    border-radius: 20px;
+  }
+
+  .shortcuts-badge {
+    background: var(--gray-100);
+    border-radius: 30px;
+    padding: 4px 12px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    display: flex;
+    gap: 12px;
+  }
+  .shortcuts-badge kbd {
+    background: white;
+    border-radius: 6px;
+    padding: 2px 6px;
+    font-family: monospace;
+    font-weight: 700;
+    font-size: 0.65rem;
+    box-shadow: 0 1px 1px rgba(0,0,0,0.1);
+  }
+
+  .top-bar-right {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .timer-display {
+    background: var(--gray-100);
+    padding: 6px 14px;
+    border-radius: 30px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .timer-dot {
+    width: 8px;
+    height: 8px;
+    background: #4CAF50;
+    border-radius: 50%;
+    animation: pulse 1.2s infinite;
+  }
+  .timer-dot.paused { background: var(--red); animation: none; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .timer-value { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .violation-counter {
+    background: var(--red-light);
+    padding: 6px 14px;
+    border-radius: 30px;
+    font-weight: 700;
+    color: var(--red);
+    font-size: 0.85rem;
+  }
+  .btn-submit {
+    background: var(--red);
+    border: none;
+    color: white;
+    padding: 8px 22px;
+    border-radius: 30px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .audio-panel {
+    background: white;
+    border-bottom: 1px solid var(--gray-200);
+    padding: 12px 20px;
+  }
+
+  .custom-audio-player {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--gray-100);
+    padding: 8px 14px;
+    border-radius: 40px;
+    flex-wrap: wrap;
+  }
+
+  .play-btn, .skip-btn {
+    background: var(--red);
+    border: none;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .skip-btn { background: var(--gray-200); }
+  .skip-btn svg { fill: var(--gray-700); }
+
+  .progress-container {
+    flex: 2;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 150px;
+  }
+  .progress-bar-wrap {
+    flex: 1;
+    height: 5px;
+    background: var(--gray-200);
+    border-radius: 4px;
+    cursor: pointer;
+  }
+  .progress-bar-fill {
+    width: 0%;
+    height: 100%;
+    background: var(--red);
+    border-radius: 4px;
+  }
+  .audio-time { font-size: 0.7rem; font-weight: 600; }
+  .speed-btn {
+    background: var(--gray-200);
+    border: none;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .writing-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+  }
+  .writing-container {
+    max-width: 800px;
+    margin: 0 auto;
+    background: white;
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: var(--shadow);
+  }
+  .writing-header {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--gray-200);
+  }
+  .word-count {
+    background: var(--gray-100);
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  #writingArea {
+    width: 100%;
+    min-height: 380px;
+    border: none;
+    outline: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1rem;
+    line-height: 1.75;
+    resize: vertical;
+    background: transparent;
+    user-select: text;
+  }
+  #writingArea:disabled { background: #fafafa; color: #aaa; }
+
+  #resultScreen {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(135deg, #FAFAFA, #F0F0F0);
+    z-index: 10001;
+    overflow-y: auto;
+    padding: 30px 20px;
+  }
+  .result-card {
+    background: white;
+    max-width: 680px;
+    margin: 0 auto;
+    border-radius: 24px;
+    padding: 36px;
+    box-shadow: var(--shadow-lg);
+  }
+  .result-meta {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 12px;
+    margin: 20px 0;
+  }
+  .meta-item {
+    background: var(--gray-100);
+    padding: 14px;
+    border-radius: 16px;
+    text-align: center;
+  }
+  .meta-value { font-weight: 800; font-size: 1.2rem; }
+  .result-answer {
+    background: var(--gray-100);
+    border-radius: 16px;
+    padding: 20px;
+    margin: 20px 0;
+    max-height: 260px;
+    overflow-y: auto;
+  }
+  .btn-copy, .btn-pdf {
+    padding: 12px;
+    border-radius: 12px;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    width: 100%;
+  }
+  .btn-copy { background: var(--gray-200); }
+  .btn-pdf { background: var(--red); color: white; }
+  .result-actions { display: flex; gap: 12px; }
+
+  @media (max-width: 640px) {
+    .welcome-card { padding: 28px 20px; }
+    .custom-audio-player { flex-direction: column; align-items: stretch; }
+    .result-meta { grid-template-columns: 1fr; }
+    .result-actions { flex-direction: column; }
+    .shortcuts-badge { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="welcomeScreen">
+  <div class="welcome-card">
+    <img src="https://i.ibb.co/WWYjsWTh/image.png" alt="EDUNEST" class="welcome-logo" crossorigin="anonymous">
+    <div class="welcome-brand">EDUNEST</div>
+    <div class="welcome-subtitle">DICTATION · INTEGRITY FIRST</div>
+    <div class="form-group">
+      <label class="form-label">Student Name</label>
+      <input type="text" id="studentNameInput" class="form-input" placeholder="Full name" autocomplete="off">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Test Password</label>
+      <input type="password" id="testPasswordInput" class="form-input" placeholder="Enter code" autocomplete="off">
+    </div>
+    <div id="welcomeError" class="error-msg">Invalid name or password (use 1111)</div>
+    <button class="btn-enter" id="enterBtn">Enter Exam</button>
+  </div>
+</div>
+
+<div id="reactivationOverlay">
+  <div class="reactivation-card">
+    <div style="font-size:2rem;">⚠️</div>
+    <div style="font-weight:800; margin:8px 0;">Session Interrupted</div>
+    <div class="violation-badge" id="violationBadge">Violations: 0</div>
+    <div class="countdown-bar-track"><div class="countdown-bar-fill" id="countdownBarFill"></div></div>
+    <div class="countdown-text">Auto-submit in <span id="countdownValue" style="color:var(--red); font-weight:800;">60</span>s</div>
+    <div class="form-group" style="margin-top: 16px;">
+      <label class="form-label">Reactivation Code</label>
+      <input type="password" id="reactivationInput" class="form-input" placeholder="Enter 2222" autocomplete="off">
+    </div>
+    <div id="reactivationError" class="error-msg" style="margin-top: 8px;">Incorrect code (must be 2222)</div>
+  </div>
+</div>
+
+<div id="testPlatform">
+  <div class="top-bar">
+    <div class="top-bar-left">
+      <img src="https://i.ibb.co/WWYjsWTh/image.png" class="top-logo-sm" crossorigin="anonymous">
+      <span class="top-brand">EDUNEST</span>
+      <span class="student-name-display" id="studentDisplay"></span>
+      <div class="shortcuts-badge">
+        <span>🎹</span>
+        <kbd>Ctrl</kbd>+<kbd>Space</kbd>
+        <kbd>Ctrl</kbd>+<kbd>←</kbd>
+        <kbd>Ctrl</kbd>+<kbd>→</kbd>
+      </div>
+    </div>
+    <div class="top-bar-right">
+      <div class="timer-display"><div class="timer-dot" id="timerDot"></div><span class="timer-value" id="timerValue">00:00:00</span></div>
+      <div class="violation-counter" id="violationDisplay">⚠ 0</div>
+      <button class="btn-submit" id="submitMainBtn">Submit</button>
+    </div>
+  </div>
+
+  <div class="audio-panel">
+    <div class="custom-audio-player">
+      <div style="display:flex; gap:6px;">
+        <button class="skip-btn" id="back5Btn"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M12.5 3C7.26 3 3.03 7.03 3 12.13V12.5l-2.5-2.5L2 11.5 6 15.5l4-4L8.5 10l-2.38 2.38C6.26 8.09 9.05 5 12.5 5c3.87 0 7 3.13 7 7s-3.13 7-7 7c-1.93 0-3.68-.79-4.95-2.05l-1.41 1.41C7.77 20 10.01 21 12.5 21c4.97 0 9-4.03 9-9s-4.03-9-9-9z"/><text x="12" y="15.5" text-anchor="middle" font-size="7.5" font-weight="bold" fill="currentColor">5</text></svg></button>
+        <button class="play-btn" id="playPauseBtn"><svg id="playIcon" width="16" height="16" viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21" fill="white"/></svg><svg id="pauseIcon" width="16" height="16" viewBox="0 0 24 24" style="display:none"><rect x="5" y="3" width="4" height="18" fill="white"/><rect x="15" y="3" width="4" height="18" fill="white"/></svg></button>
+        <button class="skip-btn" id="forward5Btn"><svg width="14" height="14" viewBox="0 0 24 24"><path d="M11.5 3c4.97 0 9 4.03 9 9s-4.03 9-9 9c-2.49 0-4.73-1-6.36-2.64l1.41-1.41C7.82 18.21 9.57 19 11.5 19c3.87 0 7-3.13 7-7s-3.13-7-7-7C8.05 5 5.26 8.09 5.12 12.38L7.5 10 9 11.5 5 15.5 1 11.5l1.5-1.5L5 12.5v-.37C5.03 7.03 9.26 3 11.5 3z"/><text x="12" y="15.5" text-anchor="middle" font-size="7.5" font-weight="bold" fill="currentColor">5</text></svg></button>
+      </div>
+      <div class="progress-container">
+        <div class="progress-bar-wrap" id="progressWrap"><div class="progress-bar-fill" id="progressFill"></div></div>
+        <span class="audio-time" id="audioTime">0:00 / 0:00</span>
+      </div>
+      <button class="speed-btn" id="speedBtn">1x</button>
+    </div>
+  </div>
+
+  <div class="writing-area">
+    <div class="writing-container">
+      <div class="writing-header">
+        <span>✍️ Your dictation</span>
+        <span class="word-count" id="wordCount">0 words</span>
+      </div>
+      <textarea id="writingArea" placeholder="Start typing the dictation here..." autocomplete="off" spellcheck="false" disabled></textarea>
+    </div>
+  </div>
+</div>
+
+<div id="resultScreen">
+  <div class="result-card">
+    <div style="text-align:center;"><span style="background:#E8F5E9; display:inline-block; width:60px; height:60px; line-height:60px; border-radius:50%; font-size:1.8rem;">✓</span></div>
+    <h2 style="text-align:center; margin:12px 0;">Test Submitted</h2>
+    <div class="result-meta">
+      <div class="meta-item"><div class="meta-value" id="resultName">—</div><div class="meta-label">Student</div></div>
+      <div class="meta-item"><div class="meta-value" id="resultTime">—</div><div class="meta-label">Active Time</div></div>
+      <div class="meta-item"><div class="meta-value" id="resultWords">—</div><div class="meta-label">Words</div></div>
+      <div class="meta-item"><div class="meta-value" id="resultViolations">0</div><div class="meta-label">Violations</div></div>
+    </div>
+    <div class="result-answer"><div style="font-weight:700; margin-bottom:8px;">Your Answer</div><div id="resultAnswer" style="white-space:pre-wrap;"></div></div>
+    <div class="result-actions"><button class="btn-copy" id="copyResultBtn">📋 Copy Answer</button><button class="btn-pdf" id="pdfResultBtn">📄 Download PDF</button></div>
+  </div>
+</div>
+
+<audio id="dictationAudio" preload="auto">
+  <source src="https://www.image2url.com/r2/default/audio/1776338445482-a86ce3a2-fe88-4446-8c9c-c2465eb15180.m4a" type="audio/mp4">
+</audio>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script>
+(function() {
+  const TEST_PASSWORD = '1111';
+  const REACTIVATION_CODE = '2222';
+
+  // DOM elements
+  const welcomeScreen = document.getElementById('welcomeScreen');
+  const testPlatform = document.getElementById('testPlatform');
+  const resultScreen = document.getElementById('resultScreen');
+  const overlay = document.getElementById('reactivationOverlay');
+  const writingArea = document.getElementById('writingArea');
+  const studentDisplay = document.getElementById('studentDisplay');
+  const violationDisplay = document.getElementById('violationDisplay');
+  const violationBadge = document.getElementById('violationBadge');
+  const timerValueSpan = document.getElementById('timerValue');
+  const wordCountSpan = document.getElementById('wordCount');
+  const timerDot = document.getElementById('timerDot');
+  const audioEl = document.getElementById('dictationAudio');
+
+  let studentName = '';
+  let timerSeconds = 0;
+  let timerInterval = null;
+  let timerRunning = false;
+  let violations = 0;
+  let testActive = false;
+  let testSubmitted = false;
+  let savedAnswer = '';
+  let savedWordCount = 0;
+  let speedIndex = 2;
+  const speeds = [0.5, 0.75, 1, 1.25, 1.5, 2];
+  let audioTimeBeforeViolation = 0;
+  let countdownInterval = null;
+  let countdownSeconds = 60;
+  let safeTextValue = '';
+
+  function formatTime(sec) {
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    if (h > 0) return `${h}h ${m}m ${s}s`;
+    if (m > 0) return `${m}m ${s}s`;
+    return `${s}s`;
+  }
+
+  function updateTimerDisplay() {
+    const h = String(Math.floor(timerSeconds / 3600)).padStart(2, '0');
+    const m = String(Math.floor((timerSeconds % 3600) / 60)).padStart(2, '0');
+    const s = String(timerSeconds % 60).padStart(2, '0');
+    timerValueSpan.textContent = `${h}:${m}:${s}`;
+  }
+
+  function startTimer() {
+    if (!testActive || testSubmitted) return;
+    if (timerRunning) return;
+    timerRunning = true;
+    timerDot.classList.remove('paused');
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = setInterval(() => { if (testActive && !testSubmitted) { timerSeconds++; updateTimerDisplay(); } }, 1000);
+  }
+
+  function pauseTimer() {
+    timerRunning = false;
+    timerDot.classList.add('paused');
+    if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  }
+
+  function enableTyping() { if (testActive && !testSubmitted) { writingArea.disabled = false; writingArea.focus(); } }
+  function disableTyping() { writingArea.disabled = true; }
+
+  function updateWordCount() {
+    const text = writingArea.value.trim();
+    const count = text ? text.split(/\s+/).length : 0;
+    wordCountSpan.textContent = count + (count === 1 ? ' word' : ' words');
+    return count;
+  }
+
+  writingArea.addEventListener('input', function(e) {
+    const current = writingArea.value;
+    const prev = safeTextValue;
+    const addedChars = current.length - prev.length;
+    if (addedChars > 0) {
+      const start = writingArea.selectionStart;
+      const inserted = current.substring(start - addedChars, start);
+      const letterCount = inserted.replace(/[0-9]/g, '').length;
+      if (letterCount > 10) {
+        writingArea.value = prev;
+        writingArea.setSelectionRange(start - addedChars, start - addedChars);
+        if (testActive && !testSubmitted) { violations++; updateViolationUI(); }
+        return;
+      }
+    }
+    safeTextValue = writingArea.value;
+    updateWordCount();
+  });
+
+  writingArea.addEventListener('paste', (e) => { e.preventDefault(); if(testActive && !testSubmitted) { violations++; updateViolationUI(); } });
+  writingArea.addEventListener('copy', (e) => e.preventDefault());
+  writingArea.addEventListener('cut', (e) => e.preventDefault());
+
+  function updateViolationUI() {
+    violationDisplay.textContent = `⚠ ${violations}`;
+    violationBadge.textContent = `Violations: ${violations}`;
+  }
+
+  function requestFullscreen() { document.documentElement.requestFullscreen?.(); }
+  function isFullscreenActive() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+
+  function triggerViolation() {
+    if (!testActive || testSubmitted) return;
+    if (overlay.classList.contains('active')) return;
+    violations++;
+    updateViolationUI();
+
+    audioTimeBeforeViolation = audioEl.currentTime;
+    audioEl.pause();
+    document.getElementById('playIcon').style.display = 'block';
+    document.getElementById('pauseIcon').style.display = 'none';
+
+    pauseTimer();
+    disableTyping();
+    overlay.classList.add('active');
+    document.getElementById('reactivationInput').value = '';
+    document.getElementById('reactivationError').style.display = 'none';
+
+    countdownSeconds = 60;
+    document.getElementById('countdownValue').textContent = '60';
+    document.getElementById('countdownBarFill').style.width = '100%';
+    if (countdownInterval) clearInterval(countdownInterval);
+    countdownInterval = setInterval(() => {
+      countdownSeconds--;
+      document.getElementById('countdownValue').textContent = countdownSeconds;
+      document.getElementById('countdownBarFill').style.width = ((countdownSeconds / 60) * 100) + '%';
+      if (countdownSeconds <= 0) { clearInterval(countdownInterval); countdownInterval = null; autoTerminate(); }
+    }, 1000);
+    document.getElementById('reactivationInput').focus();
+  }
+
+  function autoTerminate() { if (!testSubmitted) finishTest(true); }
+
+  function reactivate() {
+    const code = document.getElementById('reactivationInput').value.trim();
+    if (code !== REACTIVATION_CODE) {
+      document.getElementById('reactivationError').style.display = 'block';
+      return;
+    }
+    if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
+    overlay.classList.remove('active');
+    audioEl.currentTime = audioTimeBeforeViolation;
+    requestFullscreen();
+    setTimeout(() => {
+      if (isFullscreenActive() && testActive && !testSubmitted) { enableTyping(); startTimer(); }
+    }, 200);
+  }
+
+  function finishTest(isAuto) {
+    if (testSubmitted) return;
+    testSubmitted = true;
+    testActive = false;
+    pauseTimer();
+    audioEl.pause();
+    savedAnswer = writingArea.value;
+    savedWordCount = savedAnswer.trim() ? savedAnswer.trim().split(/\s+/).length : 0;
+    if (document.exitFullscreen) document.exitFullscreen();
+
+    testPlatform.style.display = 'none';
+    overlay.classList.remove('active');
+    resultScreen.style.display = 'block';
+
+    document.getElementById('resultName').textContent = studentName;
+    document.getElementById('resultTime').textContent = formatTime(timerSeconds);
+    document.getElementById('resultWords').textContent = savedWordCount;
+    document.getElementById('resultViolations').textContent = violations;
+    document.getElementById('resultAnswer').textContent = savedAnswer || '(No answer typed)';
+    generatePDF();
+  }
+
+  function submitTest() {
+    if (testSubmitted) return;
+    if (confirm('Submit your dictation? You cannot edit after.')) finishTest(false);
+  }
+
+  function handleFullscreenChange() {
+    if (!testActive || testSubmitted) return;
+    if (isFullscreenActive()) {
+      if (!overlay.classList.contains('active')) { enableTyping(); startTimer(); }
+    } else {
+      if (!overlay.classList.contains('active')) triggerViolation();
+    }
+  }
+
+  document.addEventListener('fullscreenchange', handleFullscreenChange);
+  document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+  document.addEventListener('visibilitychange', () => { if (testActive && !testSubmitted && document.hidden) triggerViolation(); });
+  window.addEventListener('blur', () => { if(testActive && !testSubmitted && !overlay.classList.contains('active')) triggerViolation(); });
+
+  // ========== AUDIO CONTROLS ==========
+  function toggleAudio() {
+    if (!testActive || testSubmitted) return;
+    if (audioEl.paused) {
+      audioEl.play().catch(e=>console.log);
+      document.getElementById('playIcon').style.display = 'none';
+      document.getElementById('pauseIcon').style.display = 'block';
+    } else {
+      audioEl.pause();
+      document.getElementById('playIcon').style.display = 'block';
+      document.getElementById('pauseIcon').style.display = 'none';
+    }
+  }
+
+  function skipAudio(sec) {
+    if (!testActive || testSubmitted) return;
+    if (!audioEl.duration) return;
+    audioEl.currentTime = Math.min(Math.max(0, audioEl.currentTime + sec), audioEl.duration);
+  }
+
+  function cycleSpeed() {
+    speedIndex = (speedIndex+1) % speeds.length;
+    audioEl.playbackRate = speeds[speedIndex];
+    document.getElementById('speedBtn').textContent = speeds[speedIndex] + 'x';
+  }
+
+  function seekAudio(e) {
+    if (!testActive || testSubmitted) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const percent = (e.clientX - rect.left) / rect.width;
+    if (audioEl.duration) audioEl.currentTime = percent * audioEl.duration;
+  }
+
+  audioEl.addEventListener('timeupdate', () => {
+    if (audioEl.duration) {
+      document.getElementById('progressFill').style.width = ((audioEl.currentTime / audioEl.duration) * 100) + '%';
+    }
+    const fmt = (s) => { if(isNaN(s)) return '0:00'; return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0'); };
+    document.getElementById('audioTime').textContent = fmt(audioEl.currentTime) + ' / ' + fmt(audioEl.duration);
+  });
+  audioEl.addEventListener('ended', () => {
+    document.getElementById('playIcon').style.display = 'block';
+    document.getElementById('pauseIcon').style.display = 'none';
+  });
+
+  async function generatePDF() {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF('p', 'mm', 'a4');
+    let y = 30;
+    doc.setFillColor(217,48,37);
+    doc.rect(0,0,210,30,'F');
+    doc.setTextColor(255,255,255);
+    doc.setFontSize(16);
+    doc.text('EDUNEST Dictation Report', 20, 18);
+    doc.setTextColor(0,0,0);
+    doc.setFontSize(10);
+    doc.text(`Student: ${studentName}`, 20, y); y+=8;
+    doc.text(`Active time: ${formatTime(timerSeconds)}`, 20, y); y+=8;
+    doc.text(`Word count: ${savedWordCount}`, 20, y); y+=8;
+    doc.text(`Violations: ${violations}`, 20, y); y+=12;
+    doc.setFontSize(11);
+    doc.text('Your dictation:', 20, y); y+=8;
+    doc.setFontSize(10);
+    const lines = doc.splitTextToSize(savedAnswer || '(empty)', 170);
+    for(let line of lines) { if(y > 270) { doc.addPage(); y=20; } doc.text(line, 20, y); y+=6; }
+    doc.save(`EDUNEST_${studentName.replace(/\s/g,'_')}.pdf`);
+  }
+
+  function downloadPDF() { generatePDF(); }
+  function copyAnswer() { navigator.clipboard.writeText(savedAnswer).then(()=>alert('Copied to clipboard!')); }
+
+  function enterExam() {
+    const name = document.getElementById('studentNameInput').value.trim();
+    const pass = document.getElementById('testPasswordInput').value.trim();
+    if(!name || pass !== TEST_PASSWORD) {
+      document.getElementById('welcomeError').style.display = 'block';
+      return;
+    }
+    studentName = name;
+    welcomeScreen.style.display = 'none';
+    testPlatform.style.display = 'flex';
+    studentDisplay.textContent = studentName;
+    testActive = true;
+    testSubmitted = false;
+    violations = 0;
+    timerSeconds = 0;
+    updateTimerDisplay();
+    violationDisplay.textContent = '⚠ 0';
+    safeTextValue = '';
+    writingArea.value = '';
+    writingArea.disabled = true;
+    updateWordCount();
+    pauseTimer();
+    audioEl.pause(); audioEl.currentTime = 0;
+    document.getElementById('playIcon').style.display = 'block';
+    document.getElementById('pauseIcon').style.display = 'none';
+    requestFullscreen();
+    setTimeout(() => {
+      if(isFullscreenActive()) { enableTyping(); startTimer(); }
+      else { setTimeout(() => { if(testActive && !isFullscreenActive() && !testSubmitted) triggerViolation(); }, 800); }
+    }, 400);
+  }
+
+  // ⭐ WORKING KEYBOARD SHORTCUTS - CAPTURED AT WINDOW LEVEL ⭐
+  window.addEventListener('keydown', function(e) {
+    // Only when test is active and not submitted
+    if (!testActive || testSubmitted) return;
+    
+    // Check for Ctrl key
+    if (e.ctrlKey) {
+      // Ctrl + Space
+      if (e.code === 'Space' || e.key === ' ') {
+        e.preventDefault();
+        e.stopPropagation();
+        toggleAudio();
+        return false;
+      }
+      // Ctrl + Left Arrow
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        e.stopPropagation();
+        skipAudio(-5);
+        return false;
+      }
+      // Ctrl + Right Arrow
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        e.stopPropagation();
+        skipAudio(5);
+        return false;
+      }
+    }
+  }, true); // Use capture phase to ensure we get it first
+
+  // Event listeners
+  document.getElementById('enterBtn').addEventListener('click', enterExam);
+  document.getElementById('submitMainBtn').addEventListener('click', submitTest);
+  document.getElementById('playPauseBtn').addEventListener('click', toggleAudio);
+  document.getElementById('back5Btn').addEventListener('click', () => skipAudio(-5));
+  document.getElementById('forward5Btn').addEventListener('click', () => skipAudio(5));
+  document.getElementById('speedBtn').addEventListener('click', cycleSpeed);
+  document.getElementById('progressWrap').addEventListener('click', seekAudio);
+  document.getElementById('copyResultBtn').addEventListener('click', copyAnswer);
+  document.getElementById('pdfResultBtn').addEventListener('click', downloadPDF);
+  document.getElementById('reactivationInput').addEventListener('input', function() { if(this.value.trim() === REACTIVATION_CODE) reactivate(); });
+  document.getElementById('testPasswordInput').addEventListener('input', function() {
+    const name = document.getElementById('studentNameInput').value.trim();
+    if(name && this.value.trim() === TEST_PASSWORD) enterExam();
+  });
+  document.getElementById('studentNameInput').addEventListener('keypress', (e) => { if(e.key === 'Enter') document.getElementById('testPasswordInput').focus(); });
+  document.addEventListener('contextmenu', e => e.preventDefault());
+})();
+</script>
+</body>
+</html>
